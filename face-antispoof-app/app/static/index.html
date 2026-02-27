@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Anti-Spoofing</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 20px; background: #f0f0f0; }
+        video, canvas { display: none; }
+        #livePreview { width: 640px; height: 480px; border: 3px solid #333; border-radius: 10px; margin: 20px auto; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .controls { margin: 20px; }
+        button { padding: 12px 24px; font-size: 16px; margin: 0 10px; cursor: pointer; border: none; border-radius: 5px; background: #007bff; color: white; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #cccccc; cursor: not-allowed; }
+        .stats { margin: 20px auto; padding: 20px; background: white; border-radius: 10px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1); min-width: 300px; }
+        .stat-row { margin: 10px 0; display: flex; justify-content: space-between; }
+        .stat-label { font-weight: bold; color: #555; }
+        .stat-value { font-family: monospace; font-size: 1.1em; }
+        .real { color: #28a745; font-weight: bold; }
+        .spoof { color: #dc3545; font-weight: bold; }
+        .fps { color: #007bff; }
+        .face-box { margin: 5px 0; padding: 8px; border-radius: 5px; background: #f8f9fa; }
+        h1 { color: #333; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 3px; color: white; font-size: 0.9em; margin-left: 10px; }
+        .badge.real { background: #28a745; }
+        .badge.spoof { background: #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>🎭 Face Anti-Spoofing with Gaze Tracking</h1>
+    
+    <div>
+        <video id="videoInput" autoplay playsinline></video>
+        <canvas id="canvasOutput"></canvas>
+        <img id="livePreview" src="" alt="Live Feed">
+    </div>
+    
+    <div class="controls">
+        <button id="startBtn" onclick="startCamera()">▶ Start Camera</button>
+        <button id="stopBtn" onclick="stopCamera()" disabled>⏹ Stop Camera</button>
+        <button id="toggleGaze" onclick="toggleGaze()">👀 Toggle Gaze (ON)</button>
+    </div>
+    
+    <div class="stats" id="stats">
+        <div class="stat-row">
+            <span class="stat-label">Status:</span>
+            <span class="stat-value" id="status">Not started</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">FPS:</span>
+            <span class="stat-value fps" id="fps">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Processing Time:</span>
+            <span class="stat-value" id="processingTime">0 ms</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Faces Detected:</span>
+            <span class="stat-value" id="faceCount">0</span>
+        </div>
+    </div>
+    
+    <div id="results" style="margin-top: 20px;"></div>
+
+    <script>
+        let ws = null;
+        let video = document.getElementById('videoInput');
+        let canvas = document.getElementById('canvasOutput');
+        let ctx = canvas.getContext('2d');
+        let preview = document.getElementById('livePreview');
+        let isStreaming = false;
+        let showGaze = true;
+        let lastFrameTime = performance.now();
+        let fps = 0;
+        let frameCount = 0;
+        
+        // Setup canvas
+        canvas.width = 640;
+        canvas.height = 480;
+        
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                video.srcObject = stream;
+                await video.play();
+                
+                // Connect WebSocket
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/api/ws/video`;
+                ws = new WebSocket(wsUrl);
+                
+                ws.onopen = () => {
+                    console.log('WebSocket connected');
+                    isStreaming = true;
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    document.getElementById('status').innerText = '🟢 Streaming';
+                    document.getElementById('status').style.color = '#28a745';
+                    requestAnimationFrame(sendFrame);
+                };
+                
+                ws.onmessage = (event) => {
+                    const result = JSON.parse(event.data);
+                    updateResults(result);
+                };
+                
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    document.getElementById('status').innerText = '🔴 Error';
+                    document.getElementById('status').style.color = '#dc3545';
+                };
+                
+                ws.onclose = () => {
+                    console.log('WebSocket closed');
+                    isStreaming = false;
+                };
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Could not access camera. Please make sure your camera is connected and you have granted permission.');
+            }
+        }
+        
+        function stopCamera() {
+            isStreaming = false;
+            if (ws) ws.close();
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            preview.src = '';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('status').innerText = '⏹ Stopped';
+            document.getElementById('status').style.color = '#555';
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        function sendFrame() {
+            if (!isStreaming) return;
+            
+            // Draw video frame to canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Get frame as base64
+            const base64 = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Calculate FPS (update every 10 frames)
+            frameCount++;
+            if (frameCount % 10 === 0) {
+                const now = performance.now();
+                fps = Math.round(10000 / (now - lastFrameTime));
+                lastFrameTime = now;
+                document.getElementById('fps').innerText = fps;
+            }
+            
+            // Send to server
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(base64);
+            }
+            
+            requestAnimationFrame(sendFrame);
+        }
+        
+        function updateResults(result) {
+            if (!result.faces) return;
+            
+            // Update stats
+            document.getElementById('faceCount').innerText = result.face_count;
+            document.getElementById('processingTime').innerText = result.processing_time_ms + ' ms';
+            
+            // Draw bounding boxes on preview
+            let img = new Image();
+            img.onload = function() {
+                let tempCanvas = document.createElement('canvas');
+                tempCanvas.width = img.width;
+                tempCanvas.height = img.height;
+                let tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(img, 0, 0);
+                
+                // Draw boxes
+                result.faces.forEach(face => {
+                    const { x, y, width, height } = face.bbox;
+                    tempCtx.strokeStyle = face.is_real ? '#28a745' : '#dc3545';
+                    tempCtx.lineWidth = 3;
+                    tempCtx.strokeRect(x, y, width, height);
+                    
+                    tempCtx.font = 'bold 16px Arial';
+                    tempCtx.fillStyle = face.is_real ? '#28a745' : '#dc3545';
+                    tempCtx.fillText(`${face.status} (${Math.round(face.confidence*100)}%)`, x, y-10);
+                });
+                
+                preview.src = tempCanvas.toDataURL();
+            };
+            img.src = canvas.toDataURL('image/jpeg');
+            
+            // Display results
+            let resultsDiv = document.getElementById('results');
+            if (result.faces.length > 0) {
+                resultsDiv.innerHTML = '<h3>Detection Results:</h3>' + result.faces.map(f => 
+                    `<div class="face-box">
+                        <span class="${f.is_real ? 'real' : 'spoof'}">●</span>
+                        Face: <strong>${f.status}</strong>
+                        <span class="badge ${f.is_real ? 'real' : 'spoof'}">${Math.round(f.confidence*100)}%</span>
+                        <br>
+                        <small>Logit: ${f.logit_diff.toFixed(2)}</small>
+                    </div>`
+                ).join('');
+            } else {
+                resultsDiv.innerHTML = '<p>No faces detected</p>';
+            }
+        }
+        
+        function toggleGaze() {
+            showGaze = !showGaze;
+            document.getElementById('toggleGaze').innerText = 
+                `👀 Toggle Gaze (${showGaze ? 'ON' : 'OFF'})`;
+            // Note: Gaze toggling would need server-side support
+            alert('Gaze tracking toggle would require server implementation');
+        }
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (isStreaming) {
+                stopCamera();
+            }
+        });
+    </script>
+</body>
+</html>

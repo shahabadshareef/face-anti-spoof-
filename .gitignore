@@ -1,0 +1,257 @@
+# Python virtual environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.virtualenvs/
+.virtualenv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.python-version
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+pip-selfcheck.json
+pip-wheel-metadata/
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+tests/.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+*.ipynb_checkpoints/
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.pydevproject
+.settings/
+*.sublime-workspace
+*.sublime-project
+
+# VS Code
+.vscode/
+.history/
+.vscode/settings.json
+.vscode/launch.json
+
+# PyCharm
+.idea/
+*.iml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/dictionaries/
+.idea/dataSources/
+
+# Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.bak
+desktop.ini
+*.log
+*.temp
+*.tmp
+*.swp
+*.swo
+*~
+
+# FastAPI/uvicorn
+*.pid
+*.seed
+*.pid.lock
+uvicorn.log
+
+# Runtime data
+*.rdb
+*.rdb-journal
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# Secrets and keys
+*.pem
+*.key
+*.crt
+*.cert
+*.p12
+*.pfx
+.secrets/
+
+# Application specific temp files
+face-antispoof-app/app/static/*.tmp
+temp/
+uploads/
+downloaded_models/
+*.download
+*.part
+
+# Docker (if you add later)
+*.docker
+.dockerignore
+docker-compose.override.yml
+
+# VS Code workspace
+*.code-workspace
+
+# Coverage data
+coverage.xml
+*.cover
+.hypothesis/
+
+# Sphinx documentation
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# PyBuilder
+target/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# PyCharm debug files
+.cache/
+.tmp/
+
+# Visual Studio Code
+.history/
+*.vsix
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+# Log files
+*.log
+logs/
+log/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Windows specific
+desktop.ini
+thumbs.db
+$RECYCLE.BIN/
+
+# macOS specific
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux specific
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# Project specific exclusions
+# ==========================
+
+# ⚠️ IMPORTANT: Models are KEPT in Git (Option A)
+# The following lines are COMMENTED OUT to keep models in repo
+# models/*.onnx
+# models/*.pth
+# models/*.task
+# models/*.pt
+# models/*.h5
+# models/*.pb
+
+# Exclude temporary model downloads (but keep final models)
+models/*.tmp
+models/*.download
+models/*.part
+
+# Exclude any personal notes
+*.notes.md
+personal_notes/
+TODO.md
+NOTES.md
+
+# Exclude test images/videos (if any)
+test_images/
+test_videos/
+sample_*.jpg
+sample_*.png
+sample_*.mp4
+
+# Keep requirements but exclude local overrides
+requirements-local.txt
+requirements-dev.txt
+constraints.txt
+
+# Keep documentation but exclude drafts
+docs/drafts/
+docs/_drafts/
